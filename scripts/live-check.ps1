@@ -68,14 +68,28 @@ try {
     $ws = [math]::Round($app.WorkingSet64 / 1MB, 2); $pr = [math]::Round($app.PrivateMemorySize64 / 1MB, 2)
     Write-Output ("idle: working_set={0} MB private={1} MB threads={2} handles={3}" -f $ws, $pr, $app.Threads.Count, $app.HandleCount)
     $kids = [LiveAcceptance]::Kids($main)
+    $kids = [LiveAcceptance]::Kids($main)
     function Find-Kid([int]$w, [int]$h) { return ($kids | Where-Object { $r = $_.Value; ($r.R - $r.L) -eq $w -and ($r.B - $r.T) -eq $h } | Select-Object -First 1).Key }
+    # On a 1024x768 hosted CI desktop Windows clamps the main window, so the mapping body's
+    # exact 1080x358 child handle does not exist. Fall back to the largest child below the header.
     $body = Find-Kid 1080 358
+    if ($body -eq [IntPtr]::Zero) {
+        $body = ($kids | Where-Object {
+            $r = $_.Value; $w = $r.R - $r.L; $h = $r.B - $r.T
+            $w -ge 700 -and $h -ge 250 -and $h -le 500
+        } | Sort-Object { ($_.Value.R - $_.Value.L) * ($_.Value.B - $_.Value.T) } -Descending | Select-Object -First 1).Key
+    }
+    Check ($body -ne [IntPtr]::Zero) 'mapping list surface is present'
+    if ($body -eq [IntPtr]::Zero) { throw 'Could not locate the mapping list surface.' }
     $bodyRect = ($kids | Where-Object { $_.Key -eq $body } | Select-Object -First 1).Value
+    $bodyW = $bodyRect.R - $bodyRect.L
+    $shiftTabX = [int]($bodyW * 230 / 1080)
+    $manageX = [int]($bodyW * 994 / 1080)
 
     # Switch to Shift tab: the empty-state hint should be visible, then open the manager.
-    [LiveAcceptance]::Click($body, 230, 20); Start-Sleep -Milliseconds 450
+    [LiveAcceptance]::Click($body, $shiftTabX, 20); Start-Sleep -Milliseconds 450
     [void][LiveAcceptance]::Cap($main, (Join-Path $out '01-shift-empty.png'))
-    [LiveAcceptance]::Click($body, 994, 20); Start-Sleep -Milliseconds 650
+    [LiveAcceptance]::Click($body, $manageX, 20); Start-Sleep -Milliseconds 650
     $dlg = [LiveAcceptance]::Find([uint32]$app.Id, 'Shift 激活键')
     Check ($dlg -ne [IntPtr]::Zero) 'clicking “+ 添加激活键…” opens the Shift manager'
     if ($dlg -ne [IntPtr]::Zero) {
@@ -92,7 +106,7 @@ try {
         Check (@($a.Mappings | Where-Object { $_.Source -eq 4 }).Count -eq 0) 'LB has no ordinary output while acting as activator'
         [void][LiveAcceptance]::Cap($main, (Join-Path $out '03-after-pick.png'))
         # Reopen: manager must reflect the saved state; toggle LB off and save.
-        [LiveAcceptance]::Click($body, 994, 20); Start-Sleep -Milliseconds 650
+        [LiveAcceptance]::Click($body, $manageX, 20); Start-Sleep -Milliseconds 650
         $dlg2 = [LiveAcceptance]::Find([uint32]$app.Id, '激活键')
         Check ($dlg2 -ne [IntPtr]::Zero) 'manager reopens for further edits'
         if ($dlg2 -ne [IntPtr]::Zero) {
