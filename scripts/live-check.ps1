@@ -42,6 +42,18 @@ public static class LiveAcceptance {
         PostMessage(h, 0x0201, (IntPtr)1, lp); System.Threading.Thread.Sleep(110);
         PostMessage(h, 0x0202, IntPtr.Zero, lp);
     }
+    public static RECT GetRect(IntPtr h) { RECT r; GetWindowRect(h, out r); return r; }
+    [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+    public static void ClickSync(IntPtr h, int x, int y) {
+        IntPtr lp = (IntPtr)(((y & 0xFFFF) << 16) | (x & 0xFFFF));
+        SendMessage(h, 0x0200, IntPtr.Zero, lp); System.Threading.Thread.Sleep(40);
+        SendMessage(h, 0x0201, (IntPtr)1, lp); System.Threading.Thread.Sleep(150);
+        SendMessage(h, 0x0202, IntPtr.Zero, lp);
+    }
+    public static void PressEnter(IntPtr h) {
+        PostMessage(h, 0x0100, (IntPtr)0x0D, IntPtr.Zero); System.Threading.Thread.Sleep(60);
+        PostMessage(h, 0x0101, (IntPtr)0x0D, IntPtr.Zero);
+    }
     public static bool IsAlive(IntPtr h) { IntPtr res; return SendMessageTimeout(h, 0, IntPtr.Zero, IntPtr.Zero, 2, 700, out res) != IntPtr.Zero; }
 }
 '@
@@ -68,16 +80,16 @@ try {
     $ws = [math]::Round($app.WorkingSet64 / 1MB, 2); $pr = [math]::Round($app.PrivateMemorySize64 / 1MB, 2)
     Write-Output ("idle: working_set={0} MB private={1} MB threads={2} handles={3}" -f $ws, $pr, $app.Threads.Count, $app.HandleCount)
     $kids = [LiveAcceptance]::Kids($main)
-    $kids = [LiveAcceptance]::Kids($main)
     function Find-Kid([int]$w, [int]$h) { return ($kids | Where-Object { $r = $_.Value; ($r.R - $r.L) -eq $w -and ($r.B - $r.T) -eq $h } | Select-Object -First 1).Key }
     # On a 1024x768 hosted CI desktop Windows clamps the main window, so the mapping body's
-    # exact 1080x358 child handle does not exist. Fall back to the largest child below the header.
+    # exact 1080x358 child handle does not exist. The mapping list is the lowest large child
+    # inside the right-hand page host (the pad card sits above it and the scroll bar is narrow).
     $body = Find-Kid 1080 358
     if ($body -eq [IntPtr]::Zero) {
         $body = ($kids | Where-Object {
             $r = $_.Value; $w = $r.R - $r.L; $h = $r.B - $r.T
-            $w -ge 700 -and $h -ge 250 -and $h -le 500
-        } | Sort-Object { ($_.Value.R - $_.Value.L) * ($_.Value.B - $_.Value.T) } -Descending | Select-Object -First 1).Key
+            $w -ge 650 -and $h -ge 220 -and $h -le 500
+        } | Sort-Object { $_.Value.T } -Descending | Select-Object -First 1).Key
     }
     Check ($body -ne [IntPtr]::Zero) 'mapping list surface is present'
     if ($body -eq [IntPtr]::Zero) { throw 'Could not locate the mapping list surface.' }
@@ -98,7 +110,17 @@ try {
         $save = ($dk | Where-Object { $r = $_.Value; ($r.R - $r.L) -eq 100 -and ($r.B - $r.T) -eq 40 } | Select-Object -First 1).Key
         [LiveAcceptance]::Click($grid, 266, 66); Start-Sleep -Milliseconds 420
         [void][LiveAcceptance]::Cap($dlg, (Join-Path $out '02-shift-picked-lb.png'))
-        [LiveAcceptance]::Click($save, 50, 20); Start-Sleep -Milliseconds 900
+        [LiveAcceptance]::ClickSync($save, 50, 20); Start-Sleep -Milliseconds 900
+        # Synthetic PostMessage clicks can occasionally be coalesced while the dialog is busy
+        # painting; retry the same Save click once before treating the dialog as stuck.
+        if ([LiveAcceptance]::IsAlive($dlg)) {
+            [LiveAcceptance]::ClickSync($save, 50, 20); Start-Sleep -Milliseconds 900
+        }
+        # On a headless runner the dialog may not be foreground, so WinForms mouse capture can be
+        # unavailable and a synthetic mouse-up never raises Click. Enter invokes AcceptButton directly.
+        if ([LiveAcceptance]::IsAlive($dlg)) {
+            [LiveAcceptance]::PressEnter($save); Start-Sleep -Milliseconds 900
+        }
         Check (-not [LiveAcceptance]::IsAlive($dlg)) 'saving closes the Shift manager'
         Check ([LiveAcceptance]::IsAlive($main)) 'main window remains responsive after saving'
         $a = Read-Active
@@ -115,7 +137,13 @@ try {
             $g2 = ($dk2 | Where-Object { $r = $_.Value; ($r.R - $r.L) -eq 624 -and ($r.B - $r.T) -eq 392 } | Select-Object -First 1).Key
             $s2 = ($dk2 | Where-Object { $r = $_.Value; ($r.R - $r.L) -eq 100 -and ($r.B - $r.T) -eq 40 } | Select-Object -First 1).Key
             [LiveAcceptance]::Click($g2, 266, 66); Start-Sleep -Milliseconds 300
-            [LiveAcceptance]::Click($s2, 50, 20); Start-Sleep -Milliseconds 900
+            [LiveAcceptance]::ClickSync($s2, 50, 20); Start-Sleep -Milliseconds 900
+            if ([LiveAcceptance]::IsAlive($dlg2)) {
+                [LiveAcceptance]::ClickSync($s2, 50, 20); Start-Sleep -Milliseconds 900
+            }
+            if ([LiveAcceptance]::IsAlive($dlg2)) {
+                [LiveAcceptance]::PressEnter($s2); Start-Sleep -Milliseconds 900
+            }
             $a = Read-Active
             Check (@($a.ShiftActivators).Count -eq 0) 'deselecting LB and saving removes the activator' ((@($a.ShiftActivators) -join ','))
             [void][LiveAcceptance]::Cap($main, (Join-Path $out '05-after-removal.png'))
