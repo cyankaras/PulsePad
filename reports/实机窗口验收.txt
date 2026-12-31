@@ -1,5 +1,5 @@
-﻿[PASS] live packaged window is visible :: hwnd=3278240
-idle: working_set=45.97 MB private=24.66 MB threads=14 handles=409
+﻿[PASS] live packaged window is visible :: hwnd=3212680
+idle: working_set=45.88 MB private=24.59 MB threads=14 handles=409
 [PASS] mapping list surface is present
 [PASS] clicking “+ 添加激活键…” opens the Shift manager
 [PASS] saving closes the Shift manager

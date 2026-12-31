@@ -31,6 +31,33 @@ public static class LiveAcceptance {
         EnumChildWindows(parent, (h, l) => { RECT r; GetWindowRect(h, out r); rows.Add(new KeyValuePair<IntPtr, RECT>(h, r)); return true; }, IntPtr.Zero);
         return rows;
     }
+    public static string Describe(IntPtr parent) {
+        RECT pr; GetWindowRect(parent, out pr);
+        var sb = new StringBuilder();
+        sb.AppendLine("window rect=" + pr.L + "," + pr.T + " " + (pr.R - pr.L) + "x" + (pr.B - pr.T));
+        int n = 0;
+        EnumChildWindows(parent, (h, l) => {
+            RECT r; GetWindowRect(h, out r);
+            if (r.R - r.L >= 200 && r.B - r.T >= 80) {
+                sb.AppendLine(" child#" + (n++) + " " + (r.R - r.L) + "x" + (r.B - r.T) + " @" + (r.L - pr.L) + "," + (r.T - pr.T));
+            } else n++;
+            return true;
+        }, IntPtr.Zero);
+        return sb.ToString();
+    }
+    public static string Tops(uint target) {
+        var sb = new StringBuilder();
+        EnumWindows((h, l) => {
+            uint pid; GetWindowThreadProcessId(h, out pid);
+            if (pid == target && IsWindowVisible(h)) {
+                RECT r; GetWindowRect(h, out r);
+                var t = new StringBuilder(256); GetWindowText(h, t, 256);
+                sb.AppendLine(" top hwnd=" + h + " '" + t + "' " + (r.R - r.L) + "x" + (r.B - r.T));
+            }
+            return true;
+        }, IntPtr.Zero);
+        return sb.ToString();
+    }
     public static string Cap(IntPtr h, string path) {
         RECT r; GetWindowRect(h, out r); int w = r.R - r.L, ht = r.B - r.T;
         using (var b = new Bitmap(w, ht)) { using (var g = Graphics.FromImage(b)) { IntPtr dc = g.GetHdc(); bool ok = PrintWindow(h, dc, 0); g.ReleaseHdc(dc); b.Save(path); } }
@@ -85,7 +112,7 @@ try {
     # exact 1080x358 child handle does not exist. The mapping list is the lowest large child
     # inside the right-hand page host (the pad card sits above it and the scroll bar is narrow).
     $body = Find-Kid 1080 358
-    if ($body -eq [IntPtr]::Zero) {
+    if ($null -eq $body -or $body -eq [IntPtr]::Zero) {
         $body = ($kids | Where-Object {
             $r = $_.Value; $w = $r.R - $r.L; $h = $r.B - $r.T
             $w -ge 600 -and $h -ge 150 -and $h -le 500
@@ -93,7 +120,12 @@ try {
     }
     $body = [IntPtr]$body
     Check ($null -ne $body -and $body -ne [IntPtr]::Zero) 'mapping list surface is present'
-    if ($null -eq $body -or $body -eq [IntPtr]::Zero) { throw 'Could not locate the mapping list surface.' }
+    if ($null -eq $body -or $body -eq [IntPtr]::Zero) {
+        Write-Output ('DIAG tops:' + [Environment]::NewLine + [LiveAcceptance]::Tops([uint32]$app.Id))
+        Write-Output ('DIAG main:' + [Environment]::NewLine + [LiveAcceptance]::Describe($main))
+        [void][LiveAcceptance]::Cap($main, (Join-Path $out '00-main-diag.png'))
+        throw 'Could not locate the mapping list surface.'
+    }
     $bodyRect = ($kids | Where-Object { $_.Key -eq $body } | Select-Object -First 1).Value
     $bodyW = $bodyRect.R - $bodyRect.L
     $shiftTabX = [int]($bodyW * 230 / 1080)
