@@ -1,0 +1,23 @@
+﻿[
+    {
+        "Run":  1,
+        "WorkingSetMB":  47.57,
+        "PrivateMB":  25.04,
+        "Threads":  14,
+        "Handles":  409
+    },
+    {
+        "Run":  2,
+        "WorkingSetMB":  47.74,
+        "PrivateMB":  25.21,
+        "Threads":  14,
+        "Handles":  409
+    },
+    {
+        "Run":  3,
+        "WorkingSetMB":  47.73,
+        "PrivateMB":  25.18,
+        "Threads":  14,
+        "Handles":  409
+    }
+]

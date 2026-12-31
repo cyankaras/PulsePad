@@ -1,0 +1,67 @@
+name: build-and-release
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test-and-build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build and run engine + UI tests
+        shell: powershell
+        run: .\build.ps1 -RunTests -NoZip
+
+      - name: Run live packaged-window acceptance
+        shell: powershell
+        run: .\scripts\live-check.ps1
+
+      - name: Package portable release
+        shell: powershell
+        run: |
+          if (-not (Test-Path 'dist\PulsePad\data')) { New-Item -ItemType Directory -Path 'dist\PulsePad\data' | Out-Null }
+          if (Test-Path 'dist\PulsePad\data\profiles.json') { Remove-Item 'dist\PulsePad\data\*' -Force -Recurse }
+          $version = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF.Substring(11) } else { '1.0.0' }
+          Compress-Archive -Path 'dist\PulsePad\*' -DestinationPath "dist\PulsePad-$version-win-x64.zip" -Force
+          Copy-Item 'build\test-results.txt' 'reports\功能测试结果.txt' -Force
+          Copy-Item 'build\ui-smoke\ui-smoke.txt' 'reports\界面测试结果.txt' -Force
+          Copy-Item 'build\live-acceptance.txt' 'reports\实机窗口验收.txt' -Force
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: PulsePad-win-x64
+          path: |
+            dist/PulsePad-*.zip
+            reports/功能测试结果.txt
+            reports/界面测试结果.txt
+            reports/实机窗口验收.txt
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF.Substring(10)
+          $zip = Get-ChildItem 'dist\PulsePad-*-win-x64.zip' | Select-Object -First 1
+          if (-not $zip) { throw 'Release archive was not produced.' }
+          $notes = @(
+            "PulsePad $tag — 轻量、离线的 Windows XInput 手柄映射工作台。"
+            ""
+            "- 单文件便携版，无需安装；空载约 47 MB 工作集。"
+            "- 支持键盘、鼠标、滚轮、组合键；按住 / 连发锁定 (Toggle) / 按住连发 (Turbo)；基础与 Shift 两层映射；宏（单次 / 按住循环 / 按一下循环再按停止）；摇杆控制鼠标；配置导入导出。"
+            "- 自动化验证：128 项引擎测试 + 86 项界面测试 + 8 项实机窗口验收。"
+            ""
+            "校验值、使用说明与已知限制见仓库 README 和 docs/使用说明.md。"
+          ) -join "`n"
+          gh release create $tag $zip.FullName --title "PulsePad $tag" --notes $notes

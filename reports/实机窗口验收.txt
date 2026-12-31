@@ -1,0 +1,10 @@
+﻿[PASS] live packaged window is visible :: hwnd=7210112
+idle: working_set=47.25 MB private=25.18 MB threads=14 handles=409
+[PASS] clicking “+ 添加激活键…” opens the Shift manager
+[PASS] saving closes the Shift manager
+[PASS] main window remains responsive after saving
+[PASS] LB is persisted as the active Shift activator (Source 4) :: 4
+[PASS] LB has no ordinary output while acting as activator
+[PASS] manager reopens for further edits
+[PASS] deselecting LB and saving removes the activator
+LIVE_ACCEPTANCE OK failures=0

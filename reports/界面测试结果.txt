@@ -1,0 +1,88 @@
+[PASS] live main window visible at minimum usable size :: {Width=1392, Height=923}
+window=1376x884 pages=桌面导航
+[PASS] page host starts to the right of the sidebar :: sidebar.Right=252 pageHost.Left=252
+[PASS] page content fills its host without sliding under the sidebar :: pagesHost={X=0,Y=78,Width=1124,Height=806} pageHost={X=252,Y=0,Width=1124,Height=884}
+[PASS] page content starts below the window header :: pagesHost.Top=78
+[PASS] pages are laid out inside the visible right-hand area :: {X=290,Y=139,Width=1124,Height=806}
+[PASS] pages end above the footer :: {X=0,Y=78,Width=1124,Height=806}
+[PASS] mapping page displays the same working profile that dialogs edit
+[PASS] every one of the 24 inputs is hit at its drawn anchor :: 24/24 
+[PASS] Y is above A on the right-hand button diamond :: Y={X=711.5333, Y=200.5333} A={X=711.5333, Y=277}
+[PASS] X and B flank the diamond horizontally :: X={X=672.2666, Y=238.7667} B={X=750.8, Y=238.7667}
+[PASS] LB is on the left, RB on the right
+[PASS] LT sits above LB
+[PASS] left stick is upper-left, right stick is lower-right
+[PASS] D-pad arms form a cross on the lower left
+[PASS] left stick ring surrounds its center
+[PASS] Back/View sits left of Start/Menu
+[PASS] pad hit can select an input
+[PASS] clicking drawn A selects A :: A
+[PASS] clicking outer left-stick ring selects its direction :: LeftStickUp
+[PASS] clicking stick center selects L3 :: LeftThumb
+[PASS] clicking the 'Shift 映射' tab switches to the Shift layer
+[PASS] clicking the '基础映射' tab returns to the base layer
+[PASS] mapping rows use the dedicated double-buffered panel
+[PASS] rows panel has UserPaint + AllPaintingInWmPaint + OptimizedDoubleBuffer + Opaque :: styles=True
+[PASS] hovering the first mapping row sets a cached tooltip :: 点击修改该输入的输出
+[PASS] hover state records the row under the pointer :: output:0
+[PASS] 250 mouse-move events inside the same row leave hover state and tooltip completely unchanged (no repaint or flicker) :: output:0 / 点击修改该输入的输出
+[PASS] moving onto a different region changes hover state and cached tooltip :: 基础映射：平时生效的输出 state=tabBase:0
+[PASS] movement within the tab does not re-arm the tooltip
+[PASS] sweep over 14 rows changes hover state once per row, not once per mouse event :: rowChanges=14
+[PASS] leaving the list clears hover and tooltip state
+[PASS] hover leaves parent layout untouched :: {X=0,Y=78,Width=1124,Height=806}
+[PASS] sidebar opens the stick page
+[PASS] sidebar opens the guide page
+[PASS] sidebar returns to the mapping page
+[PASS] desktop profile starts without Shift activators
+[PASS] LB can be chosen as a Shift activator from the manager
+[PASS] activating LB updates the working profile
+[PASS] new activator has no ordinary output of its own
+[PASS] existing base mappings remain intact after adding activator
+[PASS] mapping page still points to the working profile after adding an activator
+[PASS] Shift tab switches layer after adding activator
+[PASS] A can hold both a base and a Shift mapping
+[PASS] Shift mapping stores its own output
+[PASS] base layer emits one key while A is held
+[PASS] releasing A and LB leaves no keys pending
+[PASS] clicking a selected activator deselects it
+[PASS] removed activator becomes an ordinary input with no stale output
+[PASS] Shift activator and Shift mapping survive save and reload
+[PASS] guide measured non-trivial content at 1124x806 :: contentH=1234
+[PASS] guide content is either fully visible or scrollable at 1124x806 :: contentH=1234 viewportH=806
+[PASS] guide can scroll to its bottom at 1124x806 :: offset=428 max=428
+[PASS] guide measured non-trivial content at 1124x620 :: contentH=1234
+[PASS] guide content is either fully visible or scrollable at 1124x620 :: contentH=1234 viewportH=620
+[PASS] guide can scroll to its bottom at 1124x620 :: offset=614 max=614
+[PASS] guide measured non-trivial content at 800x620 :: contentH=1098
+[PASS] guide content is either fully visible or scrollable at 800x620 :: contentH=1098 viewportH=620
+[PASS] guide can scroll to its bottom at 800x620 :: offset=478 max=478
+[PASS] guide measured non-trivial content at 600x500 :: contentH=1263
+[PASS] guide content is either fully visible or scrollable at 600x500 :: contentH=1263 viewportH=500
+[PASS] guide can scroll to its bottom at 600x500 :: offset=763 max=763
+[PASS] binding dialog fits compact vertical layout :: {Width=620, Height=690}
+[PASS] capture box records modified key chord :: 70 mods=5
+[PASS] keyboard binding saves chord
+[PASS] mouse binding type saves
+[PASS] macro picker visible for macro output
+[PASS] macro editor shows 单次执行 / 按住循环 / 按一下循环·再按停止 modes with default once
+[PASS] clicking 按一下循环·再按停止 selects only that mode
+[PASS] loop-toggle mode explains press-to-start / press-again-to-stop :: 按一下绑定的手柄键开始循环，松开手柄也会继续；再按同一键停止。停止映射、切换配置或拔掉手柄会立即复位。
+[PASS] macro editor saves two steps, repeat count and loop-toggle mode
+[PASS] reopening a loop-toggle macro highlights its saved mode
+[PASS] switching to 按住循环 is exclusive
+[PASS] switching back to 按一下循环 works
+[PASS] legacy hold-loop macro opens in 按住循环 mode
+[PASS] out-of-range Turbo frequency is rejected
+[PASS] valid Turbo mode saves frequency
+[PASS] Toggle mode shares the rapid-fire frequency field
+[PASS] Toggle hint explains press-to-start and press-again-to-stop :: 按一下开始连发并锁定，松开手柄后仍持续；再按同一手柄键停止。停止映射或切换配置会复位。
+[PASS] Toggle mode saves its own rapid-fire frequency
+[PASS] Shift manager starts with the profile's current activators :: 0
+[PASS] clicking LB chip selects it as a Shift activator :: {X=224,Y=52,Width=84,Height=28}
+[PASS] Shift manager toggles chips on and off by clicking
+[PASS] binding dialog without app still constructs
+[PASS] right stick defaults loaded from active profile :: 650
+[PASS] profiles file exists after UI save
+[PASS] no runtime errors logged during live UI test
+UI_SMOKE OK errors=0

@@ -1,0 +1,22 @@
+# Build output and intermediate files
+/build/
+*.tmp
+*.log
+
+# Runtime data: user profiles, backups and crash logs (never publish personal data)
+/dist/PulsePad/data/*
+!/dist/PulsePad/data/.gitkeep
+data/
+
+# Local editor / OS files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Release archive is built by CI or build.ps1 and attached to GitHub Releases
+/dist/*.zip

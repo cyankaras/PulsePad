@@ -1,0 +1,158 @@
+PulsePad automated verification
+Passed: 128  Failed: 0
+
+## Basic keyboard, mouse, wheel and modifier output
+[PASS] A -> Space press
+[PASS] B -> mouse right press releases A
+[PASS] X -> Ctrl+Shift+C chord in modifier-first order
+[PASS] Y key fires once while X chord releases in reverse order
+[PASS] releasing Y emits its key-up; no orphan output
+[PASS] re-press after release fires again
+[PASS] wheel emits exactly one notch while button is held
+[PASS] wheel down sends negative delta
+[PASS] held key emits once
+[PASS] no key-repeat while held
+[PASS] disabling engine releases held outputs
+[PASS] disabled engine emits nothing on new input
+[PASS] re-enabling while held picks the press up again
+
+## Disconnect and release
+[PASS] controller unplug releases held key
+[PASS] held state is reset after reconnect
+[PASS] ReleaseAll releases outputs
+
+## Triggers, hysteresis and directional thresholds
+[PASS] trigger below threshold does nothing
+[PASS] trigger activates at configured threshold (40% = 102)
+[PASS] trigger remains active inside hysteresis band (92 > off=91)
+[PASS] trigger releases below off threshold
+[PASS] left stick right fires directional mapping
+[PASS] orthogonal stick axis can fire simultaneously
+[PASS] opposite axes switch directions cleanly (Right->Left while Up stays held)
+[PASS] dpad left fires separately
+[PASS] all analog directions release cleanly
+
+## Toggle latched rapid-fire, Turbo, duplicate key refs
+[PASS] Toggle first press starts output
+[PASS] Toggle stays down for the first pulse width (40 ms at 10 Hz)
+[PASS] Toggle pulse releases itself while controller button is up
+[PASS] Toggle stays quiet during the 60 ms gap after the pulse
+[PASS] Toggle starts the second pulse after controller button release
+[PASS] second press stops Toggle and releases the currently held pulse
+[PASS] stopped Toggle emits no further pulses
+[PASS] Toggle can be re-armed after stopping
+[PASS] re-armed Toggle stops during on-phase and emits matching key-up
+[PASS] no trailing pulses after re-armed stop
+[PASS] two Toggle sources sharing a key emit a single down
+[PASS] both latches releasing restore the shared key cleanly
+[PASS] remaining X latch keeps pulsing after A is switched off
+[PASS] turning off all Toggle sources releases the shared key with no stuck output
+[PASS] no pulse survives after both latches stop
+[PASS] Turbo generates 10 Hz pulses (40 ms on / 60 ms off)
+[PASS] Turbo stops and releases the active pulse on button release
+[PASS] long Turbo run has bounded pulse count and balanced down/up
+[PASS] releasing held Turbo ends all pulses
+[PASS] stopping engine while Turbo pulse is active releases it
+[PASS] disabling mapping clears latched Toggle and it does not resume on re-enable
+[PASS] latched Toggle remains active while another held input operates
+[PASS] disabling mapping releases all latched outputs
+
+## Shift layers
+[PASS] holding Shift releases old layer then applies Shift mapping to still-held input
+[PASS] Shift layer maps B to E
+[PASS] leaving Shift releases Shift outputs and reapplies base mapping
+[PASS] releasing remaining input leaves no stale keys
+[PASS] activating Shift while nothing else is held applies Shift layer
+
+## Macros
+[PASS] two-step macro repeats twice with hold and delay timings
+[PASS] finished macro leaves no held keys
+[PASS] short tap executes the configured repeats once and leaves no held keys
+[PASS] loop macro repeats while held and releases immediately on button up
+[PASS] loop macro has equal downs and ups
+[PASS] stopped loop macro emits nothing afterwards
+[PASS] macro catch-up stays consistent after a long scheduling stall
+[PASS] disabling engine cancels in-flight macro and releases keys
+
+## Stick to mouse conversion
+[PASS] full right deflection yields sensitivity px/sec (100ms -> 100px)
+[PASS] 1000px/s over 50ms emits 50px
+[PASS] sub-pixel remainders accumulate without loss
+[PASS] positive XInput Y maps to upward desktop movement
+[PASS] Invert Y flips vertical direction
+[PASS] movement inside deadzone is ignored
+[PASS] curve exponent shapes low-amplitude response (197.5 px/s for 1.1 s = 217.3 px)
+[PASS] left and right stick movement combine into one delta
+[PASS] disabled stick mapping emits no mouse movement
+
+## Persistence, validation, import/export
+[PASS] fresh store seeds three usable built-in profiles
+[PASS] save and reload preserves active profile and binding
+[PASS] save and reload preserves settings
+[PASS] previous file retained as .bak on overwrite
+[PASS] duplicate creates independent profile copy
+[PASS] export then import adds independent renamed profile
+[PASS] invalid profile name falls back safely
+[PASS] invalid active id and slot are repaired
+[PASS] malformed mappings sanitized, duplicate layers bounded to two
+[PASS] numeric ranges clamped/restored to safe defaults
+[PASS] macro fields sanitized
+[PASS] corrupt store is quarantined, original preserved and defaults restored
+[PASS] deleting active selects another profile
+[PASS] last profile cannot leave store empty
+[PASS] built-ins available
+[PASS] action sample base and Shift mappings are present
+
+## Service thread and safety
+[PASS] service detects controller and publishes battery/slot status
+[PASS] service publishes latest pad snapshot
+[PASS] service starts disarmed
+[PASS] service can be armed
+[PASS] service handles disconnect and releases outputs
+[PASS] service disposes without hanging
+
+## Native APIs available on this machine
+[PASS] XInput DLL loads through GetProcAddress
+  XInput backend=xinput1_4.dll, connected=False, slot=-1
+[PASS] MapVirtualKey resolves scan codes for SendInput
+  SendInput probe F13: down=True, released=True, failures=0
+[PASS] SendInputSink delivers a real F13 down/up and leaves it released
+
+## Edge cases
+[PASS] disarming Turbo leaves shared key held by Toggle (refcount is exact)
+[PASS] toggling off clears remaining Space reference
+[PASS] macro modifier chord uses correct down/reverse-up order
+[PASS] Toggle M down
+[PASS] ReleaseAll clears latched Toggle
+[PASS] Toggle state resets after ReleaseAll (next press latches on again)
+[PASS] Macro releasing a shared key does not emit key-up while Hold source still holds it
+[PASS] Macro and Hold sharing a key never releases it early or double-emits down
+[PASS] Macro and Hold sharing a key never releases it early or double-releases
+[PASS] shared Space is emitted exactly once down and once up
+[PASS] trigger as Shift activator switches layers and releases cleanly
+[PASS] disarmed engine ignores input from the first sample
+[PASS] setting a null profile releases outputs and is safe
+
+## Macro loop-toggle (press to start, press again to stop)
+[PASS] loop toggle starts after first press and continues after release
+[PASS] second press stops loop-toggle immediately with balanced key down/up
+[PASS] stopped loop-toggle macro produces no further events
+[PASS] stopping during a long hold releases that step
+[PASS] no late step runs after early stop
+[PASS] a second input may start the same loop-toggle macro while first is running
+[PASS] at least one loop is actively emitting
+[PASS] stopping A leaves B looping independently
+[PASS] stopping B ends the last loop with no orphan
+[PASS] both independent loops remain stopped
+[PASS] disabling mapping stops latched loop-toggle macro and releases keys
+[PASS] latched loop does not resume after engine is re-enabled
+[PASS] ReleaseAll stops a running loop-toggle macro
+[PASS] released loop-toggle stays stopped
+[PASS] non-loop macro with Repeat=2 still runs exactly twice after one tap
+[PASS] non-loop macro remains idle afterwards
+[PASS] hold-loop macro stops on controller release
+[PASS] hold-loop macro stays stopped after release
+[PASS] normalization makes loop flags mutually exclusive (toggle wins)
+[PASS] LoopToggle persists independently of Repeat and hold-loop flags
+
+RESULT OK passed=128 failed=0
