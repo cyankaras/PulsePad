@@ -39,7 +39,11 @@ jobs:
 
       - name: Run live packaged-window acceptance
         shell: powershell
-        run: .\scripts\live-check.ps1
+        run: |
+          $output = & .\scripts\live-check.ps1 2>&1
+          $code = $LASTEXITCODE
+          $output | Tee-Object -FilePath 'build\live-acceptance.txt'
+          exit $code
 
       - name: Package portable release
         shell: powershell
