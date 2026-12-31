@@ -17,6 +17,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Prepare a larger virtual display for UI tests
+        shell: powershell
+        run: |
+          # GitHub-hosted Windows runners start at 1024x768; the app's designed minimum is 1160x900.
+          try {
+            Set-DisplayResolution -Width 1600 -Height 1000 -Force -ErrorAction Stop
+          } catch {
+            Write-Host ('Set-DisplayResolution unavailable: ' + $_.Exception.Message)
+          }
+          Add-Type -AssemblyName System.Windows.Forms
+          $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+          Write-Host ('UI_test_work_area=' + $wa.Width + 'x' + $wa.Height)
+
       - name: Build and run engine + UI tests
         shell: powershell
         run: .\build.ps1 -RunTests -NoZip

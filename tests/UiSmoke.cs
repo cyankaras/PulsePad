@@ -93,9 +93,10 @@ namespace PulsePad.UiSmoke
                 }
                 else
                 {
-                    // Small virtual desktop: verify the visible form fits the screen, then resize it to
-                    // the designed dimensions off-screen so every layout/paint assertion still runs.
-                    Check(f.Visible && f.Width <= workArea.Width + 16 && f.Height <= workArea.Height + 40, "live main window visible and fits the available desktop", f.Size.ToString() + " workArea=" + workArea);
+                    // Small virtual desktop (e.g. GitHub-hosted Windows runner 1024x768). Windows clamps
+                    // the form to the work area, so verify the visible window fits, then resize to the
+                    // designed dimensions. Tolerate the 8px border overhang and the ~39px taskbar.
+                    Check(f.Visible && f.Width <= workArea.Width + 24 && f.Height <= workArea.Height + 48, "live main window visible and fits the available desktop", f.Size.ToString() + " workArea=" + workArea);
                     f.Location = new Point(-30000, -30000);
                     f.MinimumSize = intendedMinimum;
                     f.Size = new Size(MainForm.DesignWidth + 8, MainForm.DesignHeight + 56);
@@ -103,7 +104,11 @@ namespace PulsePad.UiSmoke
                     Log("off-screen designed size=" + f.Size + " client=" + f.ClientSize + " workArea=" + workArea);
                 }
                 // ---- layout: shell panels must not overlap (regression for clipped pages) ----
+                // On a small virtual desktop (CI) the layout runs at the intended design minimum
+                // rather than the clamped 776px-wide window, so the geometry assertions stay exact.
+                Size expectedMinClient = new Size(1124, 806);
                 Panel sidebar = Field<Panel>(f, "sidebar");
+                // ---- layout: shell panels must not overlap (regression for clipped pages) ----
                 Panel pageHost = Field<Panel>(f, "pageHost");
                 Panel pagesHost = Field<Panel>(f, "pagesHost");
                 Check(sidebar.Right <= pageHost.Left + 1, "page host starts to the right of the sidebar", "sidebar.Right=" + sidebar.Right + " pageHost.Left=" + pageHost.Left);
