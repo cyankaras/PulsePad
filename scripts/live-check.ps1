@@ -88,11 +88,12 @@ try {
     if ($body -eq [IntPtr]::Zero) {
         $body = ($kids | Where-Object {
             $r = $_.Value; $w = $r.R - $r.L; $h = $r.B - $r.T
-            $w -ge 650 -and $h -ge 220 -and $h -le 500
+            $w -ge 600 -and $h -ge 150 -and $h -le 500
         } | Sort-Object { $_.Value.T } -Descending | Select-Object -First 1).Key
     }
-    Check ($body -ne [IntPtr]::Zero) 'mapping list surface is present'
-    if ($body -eq [IntPtr]::Zero) { throw 'Could not locate the mapping list surface.' }
+    $body = [IntPtr]$body
+    Check ($null -ne $body -and $body -ne [IntPtr]::Zero) 'mapping list surface is present'
+    if ($null -eq $body -or $body -eq [IntPtr]::Zero) { throw 'Could not locate the mapping list surface.' }
     $bodyRect = ($kids | Where-Object { $_.Key -eq $body } | Select-Object -First 1).Value
     $bodyW = $bodyRect.R - $bodyRect.L
     $shiftTabX = [int]($bodyW * 230 / 1080)
