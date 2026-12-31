@@ -1,5 +1,6 @@
-desktop=1920x1040 minimum=1160x900 largeDesktop=True
+intended minimum=1160x900
 [PASS] main window declares a usable minimum size :: {Width=1160, Height=900}
+desktop=1920x1040 largeDesktop=True
 [PASS] live main window visible at minimum usable size :: {Width=1392, Height=923}
 window=1376x884 pages=桌面导航
 [PASS] page host starts to the right of the sidebar :: sidebar.Right=252 pageHost.Left=252
