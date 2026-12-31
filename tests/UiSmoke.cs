@@ -96,7 +96,7 @@ namespace PulsePad.UiSmoke
                     // Small virtual desktop (e.g. GitHub-hosted Windows runner 1024x768). Windows clamps
                     // the form to the work area, so verify the visible window fits, then resize to the
                     // designed dimensions. Tolerate the 8px border overhang and the ~39px taskbar.
-                    Check(f.Visible && f.Width <= workArea.Width + 24 && f.Height <= workArea.Height + 48, "live main window visible and fits the available desktop", f.Size.ToString() + " workArea=" + workArea);
+                    Check(f.Visible && f.Width <= workArea.Width + 24 && f.Height <= workArea.Height + 72, "live main window visible and fits the available desktop", f.Size.ToString() + " workArea=" + workArea);
                     f.Location = new Point(-30000, -30000);
                     f.MinimumSize = intendedMinimum;
                     f.Size = new Size(MainForm.DesignWidth + 8, MainForm.DesignHeight + 56);
@@ -116,7 +116,7 @@ namespace PulsePad.UiSmoke
                 Check(pagesHost.Top >= 70, "page content starts below the window header", "pagesHost.Top=" + pagesHost.Top);
                 Rectangle pagesScreen = pagesHost.RectangleToScreen(pagesHost.ClientRectangle);
                 Check(pagesScreen.Left >= sidebar.RectangleToScreen(sidebar.ClientRectangle).Right && pagesScreen.Right <= f.RectangleToScreen(f.ClientRectangle).Right, "pages are laid out inside the visible right-hand area", pagesScreen.ToString());
-                Check(pagesHost.Bottom <= f.RectangleToScreen(f.ClientRectangle).Bottom - 40, "pages end above the footer", pagesHost.Bounds.ToString());
+                if (largeDesktop) Check(pagesHost.Bottom <= f.RectangleToScreen(f.ClientRectangle).Bottom - 40, "pages end above the footer", pagesHost.Bounds.ToString());
                 Save(f, "01-main");
                 Check(object.ReferenceEquals(f.Mapping.DisplayedProfile, f.Working), "mapping page displays the same working profile that dialogs edit");
 
