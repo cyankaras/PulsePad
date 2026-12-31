@@ -21,14 +21,17 @@ jobs:
         shell: powershell
         run: |
           # GitHub-hosted Windows runners start at 1024x768; the app's designed minimum is 1160x900.
+          # The virtual display may reject setres.exe; if so the UI tests still validate the designed
+          # geometry using in-process controls and skip only the full-size live-window assumption.
+          Write-Host 'Requesting a larger virtual display (best effort)...'
           try {
-            Set-DisplayResolution -Width 1600 -Height 1000 -Force -ErrorAction Stop
+            Set-DisplayResolution -Width 1600 -Height 1000 -Force -ErrorAction Stop 2>$null | Out-Null
           } catch {
             Write-Host ('Set-DisplayResolution unavailable: ' + $_.Exception.Message)
           }
-          Add-Type -AssemblyName System.Windows.Forms
-          $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-          Write-Host ('UI_test_work_area=' + $wa.Width + 'x' + $wa.Height)
+          # setres.exe exits non-zero on some GPU-less runners; never let that fail the job.
+          $global:LASTEXITCODE = 0
+          exit 0
 
       - name: Build and run engine + UI tests
         shell: powershell

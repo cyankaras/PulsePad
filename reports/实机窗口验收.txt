@@ -1,5 +1,5 @@
-﻿[PASS] live packaged window is visible :: hwnd=7210112
-idle: working_set=47.25 MB private=25.18 MB threads=14 handles=409
+﻿[PASS] live packaged window is visible :: hwnd=4195630
+idle: working_set=46.22 MB private=24.78 MB threads=14 handles=409
 [PASS] clicking “+ 添加激活键…” opens the Shift manager
 [PASS] saving closes the Shift manager
 [PASS] main window remains responsive after saving
