@@ -72,13 +72,34 @@ namespace PulsePad.UiSmoke
             using (MainForm f = new MainForm(appDir, true, false, false))
             {
                 Trace("MainForm constructed");
+                // Headless CI agents often expose a 1024x768 desktop; Windows clamps top-level forms to the
+                // screen work area on Show(). Probe the intended minimum size without showing, then restore
+                // it on the visible form where the desktop allows, so layout checks stay meaningful everywhere.
                 f.StartPosition = FormStartPosition.Manual;
                 f.Location = new Point(30, 30);
+                Size intendedMinimum = f.MinimumSize;
+                Size workArea = Screen.PrimaryScreen != null ? Screen.PrimaryScreen.WorkingArea.Size : Size.Empty;
+                bool largeDesktop = workArea.Width >= intendedMinimum.Width && workArea.Height >= intendedMinimum.Height;
+                Log("desktop=" + workArea.Width + "x" + workArea.Height + " minimum=" + intendedMinimum.Width + "x" + intendedMinimum.Height + " largeDesktop=" + largeDesktop);
+                Check(intendedMinimum.Width >= 1160 && intendedMinimum.Height >= 900, "main window declares a usable minimum size", intendedMinimum.ToString());
                 f.Show();
                 for (int i = 0; i < 14; i++) { Pump(); System.Threading.Thread.Sleep(35); }
                 Trace("Show returned and settled");
-                Check(f.Visible && f.Width >= 1160 && f.Height >= 900, "live main window visible at minimum usable size", f.Size.ToString());
-                Log("window=" + f.ClientSize.Width + "x" + f.ClientSize.Height + " pages=" + f.Working.Name);
+                if (largeDesktop)
+                {
+                    Check(f.Visible && f.Width >= 1160 && f.Height >= 900, "live main window visible at minimum usable size", f.Size.ToString());
+                    Log("window=" + f.ClientSize.Width + "x" + f.ClientSize.Height + " pages=" + f.Working.Name);
+                }
+                else
+                {
+                    // On a small virtual desktop verify the form is visible and not larger than the work area,
+                    // then measure the shell at its designed size off-screen (no showing beyond the screen).
+                    Check(f.Visible && f.Width <= workArea.Width + 16 && f.Height <= workArea.Height + 40, "live main window visible and fits the available desktop", f.Size.ToString() + " workArea=" + workArea);
+                    f.Location = new Point(-30000, -30000);
+                    f.Size = new Size(1384, 940);
+                    for (int i = 0; i < 6; i++) { Pump(); System.Threading.Thread.Sleep(25); }
+                    Log("off-screen designed size=" + f.Size + " client=" + f.ClientSize + " workArea=" + workArea);
+                }
                 // ---- layout: shell panels must not overlap (regression for clipped pages) ----
                 Panel sidebar = Field<Panel>(f, "sidebar");
                 Panel pageHost = Field<Panel>(f, "pageHost");
