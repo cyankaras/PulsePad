@@ -64,4 +64,14 @@ jobs:
             ""
             "校验值、使用说明与已知限制见仓库 README 和 docs/使用说明.md。"
           ) -join "`n"
-          gh release create $tag $zip.FullName --title "PulsePad $tag" --notes $notes
+          $existing = gh release view $tag --json isDraft,url 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            # Re-runs for an already published tag update the notes and replace the portable archive.
+            gh release edit $tag --title "PulsePad $tag" --notes $notes --latest
+            if ($LASTEXITCODE -ne 0) { throw 'Updating the existing GitHub Release failed.' }
+            gh release upload $tag $zip.FullName --clobber
+            if ($LASTEXITCODE -ne 0) { throw 'Replacing the existing release asset failed.' }
+          } else {
+            gh release create $tag $zip.FullName --title "PulsePad $tag" --notes $notes --latest
+            if ($LASTEXITCODE -ne 0) { throw 'Creating the GitHub Release failed.' }
+          }

@@ -14,6 +14,12 @@ namespace PulsePad
 {
     public sealed class MainForm : Form
     {
+        /// <summary>Designed minimum window size; Windows may clamp the live value on small desktops.</summary>
+        public const int DesignMinWidth = 1160;
+        public const int DesignMinHeight = 900;
+        public const int DesignWidth = 1376;
+        public const int DesignHeight = 884;
+
         private sealed class SideHit
         {
             public RectangleF Bounds;
@@ -147,8 +153,8 @@ namespace PulsePad
             ForeColor = Theme.TextColor;
             StartPosition = FormStartPosition.CenterScreen;
             AutoScaleMode = AutoScaleMode.None;
-            ClientSize = new Size(1376, 884);
-            MinimumSize = new Size(1160, 900);
+            ClientSize = new Size(DesignWidth, DesignHeight);
+            MinimumSize = new Size(DesignMinWidth, DesignMinHeight);
             DoubleBuffered = true;
             Icon = LoadAppIcon();
             AllowDrop = true;

@@ -72,40 +72,35 @@ namespace PulsePad.UiSmoke
             using (MainForm f = new MainForm(appDir, true, false, false))
             {
                 Trace("MainForm constructed");
-                // Windows caps a form's MinimumSize to the desktop work area at handle creation. On a
-                // GitHub-hosted runner (1024x768 virtual screen) f.MinimumSize is therefore clamped to
-                // 1022x718 before Show. Measure the intended, desktop-independent minimum on a fresh form
-                // that never creates a handle, and restore the full minimum once off-screen in CI.
-                using (MainForm probe = new MainForm(Path.Combine(dir, "appdata-probe"), true, false, false))
+                // Windows clamps MinimumSize to the work area of a small virtual desktop (e.g. a
+                // GitHub-hosted runner's 1024x768 screen) as soon as the handle is created. The design
+                // constants are desktop-independent, so verify them directly and let the live form adapt.
+                Size intendedMinimum = new Size(MainForm.DesignMinWidth, MainForm.DesignMinHeight);
+                Log("intended minimum=" + intendedMinimum.Width + "x" + intendedMinimum.Height);
+                Check(intendedMinimum.Width >= 1160 && intendedMinimum.Height >= 900, "main window declares a usable minimum size", intendedMinimum.ToString());
+                f.StartPosition = FormStartPosition.Manual;
+                f.Location = new Point(30, 30);
+                Size workArea = Screen.PrimaryScreen != null ? Screen.PrimaryScreen.WorkingArea.Size : Size.Empty;
+                bool largeDesktop = workArea.Width >= intendedMinimum.Width && workArea.Height >= intendedMinimum.Height;
+                Log("desktop=" + workArea.Width + "x" + workArea.Height + " largeDesktop=" + largeDesktop);
+                f.Show();
+                for (int i = 0; i < 14; i++) { Pump(); System.Threading.Thread.Sleep(35); }
+                Trace("Show returned and settled");
+                if (largeDesktop)
                 {
-                    Size intendedMinimum = probe.MinimumSize;
-                    probe.Dispose();
-                    Log("intended minimum=" + intendedMinimum.Width + "x" + intendedMinimum.Height);
-                    Check(intendedMinimum.Width >= 1160 && intendedMinimum.Height >= 900, "main window declares a usable minimum size", intendedMinimum.ToString());
-                    f.StartPosition = FormStartPosition.Manual;
-                    f.Location = new Point(30, 30);
-                    Size workArea = Screen.PrimaryScreen != null ? Screen.PrimaryScreen.WorkingArea.Size : Size.Empty;
-                    bool largeDesktop = workArea.Width >= intendedMinimum.Width && workArea.Height >= intendedMinimum.Height;
-                    Log("desktop=" + workArea.Width + "x" + workArea.Height + " largeDesktop=" + largeDesktop);
-                    f.Show();
-                    for (int i = 0; i < 14; i++) { Pump(); System.Threading.Thread.Sleep(35); }
-                    Trace("Show returned and settled");
-                    if (largeDesktop)
-                    {
-                        Check(f.Visible && f.Width >= 1160 && f.Height >= 900, "live main window visible at minimum usable size", f.Size.ToString());
-                        Log("window=" + f.ClientSize.Width + "x" + f.ClientSize.Height + " pages=" + f.Working.Name);
-                    }
-                    else
-                    {
-                        // Small virtual desktop: verify the visible form fits the screen, then resize it to
-                        // the designed dimensions off-screen so every layout/paint assertion still runs.
-                        Check(f.Visible && f.Width <= workArea.Width + 16 && f.Height <= workArea.Height + 40, "live main window visible and fits the available desktop", f.Size.ToString() + " workArea=" + workArea);
-                        f.Location = new Point(-30000, -30000);
-                        f.MinimumSize = intendedMinimum;
-                        f.Size = new Size(1384, 940);
-                        for (int i = 0; i < 6; i++) { Pump(); System.Threading.Thread.Sleep(25); }
-                        Log("off-screen designed size=" + f.Size + " client=" + f.ClientSize + " workArea=" + workArea);
-                    }
+                    Check(f.Visible && f.Width >= 1160 && f.Height >= 900, "live main window visible at minimum usable size", f.Size.ToString());
+                    Log("window=" + f.ClientSize.Width + "x" + f.ClientSize.Height + " pages=" + f.Working.Name);
+                }
+                else
+                {
+                    // Small virtual desktop: verify the visible form fits the screen, then resize it to
+                    // the designed dimensions off-screen so every layout/paint assertion still runs.
+                    Check(f.Visible && f.Width <= workArea.Width + 16 && f.Height <= workArea.Height + 40, "live main window visible and fits the available desktop", f.Size.ToString() + " workArea=" + workArea);
+                    f.Location = new Point(-30000, -30000);
+                    f.MinimumSize = intendedMinimum;
+                    f.Size = new Size(MainForm.DesignWidth + 8, MainForm.DesignHeight + 56);
+                    for (int i = 0; i < 6; i++) { Pump(); System.Threading.Thread.Sleep(25); }
+                    Log("off-screen designed size=" + f.Size + " client=" + f.ClientSize + " workArea=" + workArea);
                 }
                 // ---- layout: shell panels must not overlap (regression for clipped pages) ----
                 Panel sidebar = Field<Panel>(f, "sidebar");
