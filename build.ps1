@@ -55,6 +55,14 @@ if ($RunTests) {
     if (Test-Path -LiteralPath $uiDir) { Remove-Item -LiteralPath $uiDir -Recurse -Force }
     $ui = Start-Process -FilePath (Join-Path $build 'PulsePad.UiSmoke.exe') -ArgumentList @($uiDir) -PassThru
     if (-not $ui.WaitForExit(30000)) { try { $ui.Kill() } catch {}; throw 'UI verification timed out.' }
-    if ($ui.ExitCode -ne 0) { throw 'UI verification failed (see build\ui-smoke\ui-smoke.txt).' }
+    if ($ui.ExitCode -ne 0) {
+        $uiLog = Join-Path $uiDir 'ui-smoke.txt'
+        if (Test-Path -LiteralPath $uiLog) {
+            Write-Host '----- UI smoke failures -----'
+            Get-Content -LiteralPath $uiLog -Encoding UTF8 | Where-Object { $_ -match '^\[FAIL\]|^\[ERROR\]|^UI_SMOKE|^window=' } | ForEach-Object { Write-Host $_ }
+            Write-Host '----- end UI smoke failures -----'
+        }
+        throw 'UI verification failed (see build\ui-smoke\ui-smoke.txt).'
+    }
     Write-Host 'UI verification passed.'
 }
